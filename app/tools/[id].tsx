@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, BackHandler } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { TOOLS } from '@/constants/tools';
@@ -46,6 +46,14 @@ export default function ToolScreen() {
   const handleBack = () => {
     router.replace('/');
   };
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [router]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>

@@ -7,14 +7,7 @@ export default function ToolsLayout() {
   return (
     <Stack
       screenOptions={{
-        headerShown: true,
-        headerStyle: {
-          backgroundColor: colorScheme === 'dark' ? '#111827' : '#FFFFFF',
-        },
-        headerTintColor: colorScheme === 'dark' ? '#F9FAFB' : '#111827',
-        headerTitleStyle: {
-          fontWeight: '600',
-        },
+        headerShown: false,
       }}
     />
   );

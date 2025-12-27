@@ -43,8 +43,8 @@
           "savePhotosPermission": "Allow PDF Company to save photos.",
           "isAccessMediaLocationEnabled": true
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }
-

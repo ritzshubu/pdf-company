@@ -43,9 +43,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.06,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 2,
   },
   iconContainer: {
     width: 56,
@@ -57,12 +57,13 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: 'Inter_700Bold',
     marginBottom: 4,
   },
   description: {
     fontSize: 13,
     lineHeight: 18,
+    fontFamily: 'Inter_500Medium',
   },
 });
 

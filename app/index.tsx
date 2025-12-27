@@ -77,9 +77,6 @@ export default function HomeScreen() {
             placeholderTextColor={colors.textSecondary}
             style={[styles.searchInput, { color: colors.text }]}
           />
-          <TouchableOpacity>
-            <SlidersHorizontal size={18} color={colors.textSecondary} />
-          </TouchableOpacity>
         </View>
 
         <View style={styles.sectionHeader}>

@@ -10,7 +10,7 @@ import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
-import * as FileSystem from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
 
 export const CompressPDF: React.FC = () => {
@@ -21,10 +21,15 @@ export const CompressPDF: React.FC = () => {
   const [originalSize, setOriginalSize] = useState<number | null>(null);
   const [compressedSize, setCompressedSize] = useState<number | null>(null);
 
-  const handleFileSelected = (selectedFile: PDFFile) => {
+  const handleFileSelected = async (selectedFile: PDFFile) => {
     setFile(selectedFile);
     setResultUri(null);
-    setOriginalSize(selectedFile.size || null);
+    try {
+      const info = new File(selectedFile.uri).info();
+      setOriginalSize(info.exists && typeof info.size === 'number' ? info.size : selectedFile.size || null);
+    } catch {
+      setOriginalSize(selectedFile.size || null);
+    }
   };
 
   const handleCompress = async () => {
@@ -40,8 +45,8 @@ export const CompressPDF: React.FC = () => {
       const result = await PDFService.compressPDF(file.uri);
       setResultUri(result);
       
-      const fileInfo = await FileSystem.getInfoAsync(result);
-      if (fileInfo.exists && 'size' in fileInfo) {
+      const fileInfo = new File(result).info();
+      if (fileInfo.exists && typeof fileInfo.size === 'number') {
         setCompressedSize(fileInfo.size);
       }
       

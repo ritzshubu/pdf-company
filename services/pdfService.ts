@@ -1,33 +1,99 @@
-import { PDFDocument, PDFPage, rgb, degrees } from 'pdf-lib';
-import * as FileSystem from 'expo-file-system/legacy';
+import { PDFDocument, rgb, degrees } from 'pdf-lib';
+import {
+  File,
+  Paths,
+} from 'expo-file-system';
 import { decode as atob, encode as btoa } from 'base-64';
 import { PDFFile, WatermarkOptions, PageNumberOptions, CropOptions } from '@/types';
 
 export class PDFService {
+  private static base64Encoding() {
+    // New FS API supports string literal encodings; use base64 explicitly.
+    return 'base64' as const;
+  }
+
+  private static async readBase64(uri: string): Promise<string> {
+    const file = new File(uri);
+    return file.base64();
+  }
+
+  private static async writeBase64(file: File, base64: string): Promise<void> {
+    // Ensure path exists (create will overwrite when flagged)
+    try {
+      file.create({ intermediates: true, overwrite: true });
+    } catch (err) {
+      // If create fails because parent exists or other benign reasons, continue to write
+      console.warn('File.create warning, continuing to write', err);
+    }
+    file.write(base64, { encoding: this.base64Encoding() });
+  }
+
+  /**
+   * Ensure the provided uri is readable by the FileSystem API.
+   * - Downloads remote URLs to cache
+   * - Copies content:// uris to cache (common on Android)
+   * - Returns the original path for file:// uris
+   */
+  private static async ensureReadableUri(
+    uri: string,
+    desiredName = 'document.pdf'
+  ): Promise<string> {
+    const cacheDir = Paths.cache;
+    const safeName = desiredName.replace(/\s+/g, '_');
+
+    // Already a local file path we can consume
+    if (uri.startsWith('file://')) {
+      return uri;
+    }
+
+    const targetFile = new File(cacheDir, `${Date.now()}_${safeName}`);
+
+    if (uri.startsWith('http://') || uri.startsWith('https://')) {
+      await File.downloadFileAsync(uri, targetFile, { idempotent: true });
+      return targetFile.uri;
+    }
+
+    // Fallback: copy the content uri into cache (content:// on Android)
+    const source = new File(uri);
+    source.copy(targetFile);
+    return targetFile.uri;
+  }
+
+  private static safeFileNameFromUri(uri: string, fallback = 'document.pdf') {
+    try {
+      const last = uri.split('/').pop();
+      if (!last) return fallback;
+      // Strip query params/fragments
+      return last.split('?')[0].split('#')[0] || fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
   static async readPDF(uri: string): Promise<PDFDocument> {
-    const base64Encoding = 'base64';
-    const base64 = await FileSystem.readAsStringAsync(uri, {
-      // Use literal fallback to avoid undefined EncodingType.Base64 on some platforms.
-      encoding: base64Encoding as any,
-    });
+    const readableUri = await this.ensureReadableUri(
+      uri,
+      this.safeFileNameFromUri(uri)
+    );
+    const base64 = await this.readBase64(readableUri);
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     return PDFDocument.load(bytes);
   }
 
   static async savePDF(pdfDoc: PDFDocument): Promise<string> {
     const pdfBytes = await pdfDoc.save();
-    const base64 = btoa(String.fromCharCode(...pdfBytes));
+    // Convert to base64 in chunks to avoid call stack overflow on large PDFs
+    const chunkSize = 0x8000;
+    let binary = '';
+    for (let i = 0; i < pdfBytes.length; i += chunkSize) {
+      const slice = pdfBytes.slice(i, i + chunkSize);
+      binary += String.fromCharCode(...slice);
+    }
+    const base64 = btoa(binary);
     const fileName = `pdf_${Date.now()}.pdf`;
-    const cacheDir =
-      (FileSystem as any).cacheDirectory ||
-      (FileSystem as any).documentDirectory ||
-      '';
-    const fileUri = `${cacheDir}${fileName}`;
-    const base64Encoding = 'base64';
-    await FileSystem.writeAsStringAsync(fileUri, base64, {
-      encoding: base64Encoding as any,
-    });
-    return fileUri;
+    const targetFile = new File(Paths.cache, fileName);
+    await this.writeBase64(targetFile, base64);
+    return targetFile.uri;
   }
 
   static async mergePDFs(files: PDFFile[]): Promise<string> {
@@ -118,14 +184,15 @@ export class PDFService {
     const pdf = await PDFDocument.create();
     
     for (const imageUri of imageUris) {
-      const base64Encoding = 'base64';
-      const base64 = await FileSystem.readAsStringAsync(imageUri, {
-        encoding: base64Encoding as any,
-      });
+      const readableUri = await this.ensureReadableUri(
+        imageUri,
+        this.safeFileNameFromUri(imageUri, 'image')
+      );
+      const base64 = await this.readBase64(readableUri);
       const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
       
       let image;
-      const uriLower = imageUri.toLowerCase();
+      const uriLower = readableUri.toLowerCase();
       // Try PNG first if extension suggests PNG, otherwise try JPG
       try {
         if (uriLower.includes('.png') || uriLower.includes('png')) {
@@ -201,10 +268,11 @@ export class PDFService {
           rotate: degrees(options.rotation),
         });
       } else if (options.imageUri) {
-        const base64Encoding = 'base64';
-        const base64 = await FileSystem.readAsStringAsync(options.imageUri, {
-          encoding: base64Encoding as any,
-        });
+        const readableUri = await this.ensureReadableUri(
+          options.imageUri,
+          this.safeFileNameFromUri(options.imageUri, 'watermark.png')
+        );
+        const base64 = await this.readBase64(readableUri);
         const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
         const image = await pdf.embedPng(bytes);
         
@@ -292,6 +360,49 @@ export class PDFService {
     // This would require additional native modules
     const pdf = await this.readPDF(uri);
     return this.savePDF(pdf);
+  }
+
+  static async cropPDF(uri: string, options: CropOptions): Promise<string> {
+    const sourcePdf = await this.readPDF(uri);
+    const croppedPdf = await PDFDocument.create();
+    const pages = sourcePdf.getPages();
+
+    for (const page of pages) {
+      const { width, height } = page.getSize();
+      const left = Math.max(0, options.left);
+      const right = Math.max(0, options.right);
+      const top = Math.max(0, options.top);
+      const bottom = Math.max(0, options.bottom);
+
+      const cropWidth = Math.max(10, width - left - right);
+      const cropHeight = Math.max(10, height - top - bottom);
+
+      const [embeddedPage] = await croppedPdf.embedPages(
+        [page],
+        [
+          {
+            // Bounding box to "crop" the original page
+            left,
+            right: width - right,
+            top: height - top,
+            bottom,
+          },
+        ]
+      );
+
+      const newPage = croppedPdf.addPage([cropWidth, cropHeight]);
+      newPage.drawPage(embeddedPage, {
+        x: -left,
+        y: -bottom,
+      });
+    }
+
+    return this.savePDF(croppedPdf);
+  }
+
+  static async getPageCount(uri: string): Promise<number> {
+    const pdf = await this.readPDF(uri);
+    return pdf.getPageCount();
   }
 
   private static hexToRgb(hex: string): [number, number, number] {

@@ -9,6 +9,7 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
 import { PDFFile } from '@/types';
+import { PDFService } from '@/services/pdfService';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
 
 export const CropPDF: React.FC = () => {
@@ -25,6 +26,8 @@ export const CropPDF: React.FC = () => {
 
   const handleFileSelected = (selectedFile: PDFFile) => {
     setFile(selectedFile);
+    setResultUri(null);
+    clearError();
   };
 
   const handleCrop = async () => {
@@ -33,10 +36,27 @@ export const CropPDF: React.FC = () => {
       return;
     }
 
-    // Note: pdf-lib doesn't support direct cropping
-    // This would require canvas-based rendering and re-embedding
-    // For now, we'll show a message
-    setError('PDF cropping requires advanced rendering capabilities. This feature is coming soon.');
+    const top = parseInt(cropValues.top, 10) || 0;
+    const bottom = parseInt(cropValues.bottom, 10) || 0;
+    const left = parseInt(cropValues.left, 10) || 0;
+    const right = parseInt(cropValues.right, 10) || 0;
+
+    if ([top, bottom, left, right].some((v) => v < 0)) {
+      setError('Crop values cannot be negative');
+      return;
+    }
+
+    try {
+      setProcessing(true);
+      setProgress(0);
+      const result = await PDFService.cropPDF(file.uri, { top, bottom, left, right });
+      setResultUri(result);
+      setProgress(100);
+    } catch (error: any) {
+      setError(error.message || 'Failed to crop PDF');
+    } finally {
+      setProcessing(false);
+    }
   };
 
   return (

@@ -41,6 +41,13 @@ export const SplitPDF: React.FC = () => {
       setProcessing(true);
       setProgress(0);
 
+      const totalPages = await PDFService.getPageCount(file.uri);
+      if (end > totalPages) {
+        setError(`Page range exceeds document length (${totalPages} pages)`);
+        setProcessing(false);
+        return;
+      }
+
       const results = await PDFService.splitPDF(file.uri, [{ start, end }]);
       setResultUris(results);
       setProgress(100);

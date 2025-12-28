@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import * as FileSystem from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { PDFFile } from '@/types';
 
 interface PDFContextType {
@@ -28,10 +28,8 @@ export const PDFProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       for (const fileUri of tempFiles) {
         try {
-          const fileInfo = await FileSystem.getInfoAsync(fileUri);
-          if (fileInfo.exists) {
-            await FileSystem.deleteAsync(fileUri, { idempotent: true });
-          }
+          const file = new File(fileUri);
+          if (file.exists) file.delete();
         } catch (err) {
           console.warn('Failed to delete temp file:', fileUri);
         }

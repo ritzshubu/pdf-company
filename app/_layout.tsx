@@ -35,6 +35,13 @@ function AppDrawer() {
             title: 'Tool',
           }}
         />
+        <Drawer.Screen
+          name="viewer"
+          options={{
+            drawerItemStyle: { display: 'none' },
+            title: 'Viewer',
+          }}
+        />
       </Drawer>
     </>
   );

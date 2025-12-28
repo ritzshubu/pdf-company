@@ -1,30 +1,17 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Image,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useNavigation } from 'expo-router';
-import { DrawerActions } from '@react-navigation/native';
-import {
-  AlignJustify,
-  Bell,
-  Search,
-  SlidersHorizontal,
-  FileText,
-  FolderOpen,
-  History,
-  LucideIcon,
-} from 'lucide-react-native';
+import { DrawerActions, useFocusEffect } from '@react-navigation/native';
+import { AlignJustify, Search, FileText, FolderOpen, History, LucideIcon } from 'lucide-react-native';
 import * as Icons from 'lucide-react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { ToolCard } from '@/components/ToolCard';
 import { TOOLS } from '@/constants/tools';
+import { Button } from '@/components/Button';
+import { usePDF } from '@/contexts/PDFContext';
+import { RecentFiles, RecentFile } from '@/services/recentFiles';
+import { formatFileSize, formatOpenedAt, pickPDFs } from '@/utils/files';
 
 type QuickAction = {
   id: string;
@@ -40,19 +27,63 @@ const QUICK_ACTIONS: QuickAction[] = [
   { id: 'pdf-to-jpg', label: 'PDF to JPG', color: '#8B5CF6', icon: 'FileImage' },
 ];
 
-//TODO: Add recent files logic
-const RECENT_FILES = [
-  { name: 'Store.pdf', size: '12.6 MB', date: '12 May, 2024', pages: '12 pages' },
-  { name: 'Sample File.pdf', size: '22.4 MB', date: '10 May, 2024', pages: '8 pages' },
-  { name: 'File.pdf', size: '9.2 MB', date: '08 May, 2024', pages: '6 pages' },
-];
-
 export default function HomeScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const { colors } = useTheme();
+  const { setCurrentFile } = usePDF();
+  const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
+  const [loadingRecents, setLoadingRecents] = useState(true);
 
   const openDrawer = () => navigation.dispatch(DrawerActions.openDrawer());
+
+  const loadRecentFiles = useCallback(async () => {
+    setLoadingRecents(true);
+    const files = await RecentFiles.get();
+    setRecentFiles(files);
+    setLoadingRecents(false);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadRecentFiles();
+    }, [loadRecentFiles])
+  );
+
+  useEffect(() => {
+    loadRecentFiles();
+  }, [loadRecentFiles]);
+
+  const openViewer = async (file: RecentFile) => {
+    setCurrentFile(file);
+    await RecentFiles.add(file);
+    router.push({
+      pathname: '/viewer',
+      params: {
+        uri: file.uri,
+        name: file.name,
+        size: file.size ? String(file.size) : undefined,
+      },
+    });
+  };
+
+  const handleBrowse = async () => {
+    const files = await pickPDFs(false);
+    if (!files || !files[0]) return;
+
+    const [file] = files;
+    const updated = await RecentFiles.add(file);
+    setCurrentFile(file);
+    setRecentFiles(updated);
+    router.push({
+      pathname: '/viewer',
+      params: {
+        uri: file.uri,
+        name: file.name,
+        size: file.size ? String(file.size) : undefined,
+      },
+    });
+  };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -106,35 +137,63 @@ export default function HomeScreen() {
 
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent</Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={handleBrowse}>
             <Text style={[styles.link, { color: colors.primary }]}>See all</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.recentList}>
-          {RECENT_FILES.map((file, idx) => (
-            <TouchableOpacity
-              key={`${file.name}-${idx}`}
-              style={[styles.recentCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              activeOpacity={0.8}
+          {loadingRecents ? (
+            <View
+              style={[
+                styles.emptyState,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
             >
-              <View style={[styles.recentIcon, { backgroundColor: `${colors.primary}15` }]}>
-                <FileText size={18} color={colors.primary} />
-              </View>
-              <View style={styles.recentMeta}>
-                <Text style={[styles.recentName, { color: colors.text }]} numberOfLines={1}>
-                  {file.name}
-                </Text>
-                <Text style={[styles.recentInfo, { color: colors.textSecondary }]}>
-                  {file.pages} • {file.size}
-                </Text>
-                <Text style={[styles.recentDate, { color: colors.textSecondary }]}>{file.date}</Text>
-              </View>
-              <TouchableOpacity style={styles.recentAction}>
-                <History size={16} color={colors.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>Loading recent files...</Text>
+            </View>
+          ) : recentFiles.length === 0 ? (
+            <View
+              style={[
+                styles.emptyState,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <FolderOpen size={24} color={colors.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>Nothing explored yet</Text>
+              <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+                Start by browsing a PDF from your device.
+              </Text>
+              <Button title="Browse" onPress={handleBrowse} style={styles.emptyButton} />
+            </View>
+          ) : (
+            recentFiles.map((file) => (
+              <TouchableOpacity
+                key={`${file.uri}-${file.openedAt}`}
+                style={[
+                  styles.recentCard,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+                activeOpacity={0.8}
+                onPress={() => openViewer(file)}
+              >
+                <View style={[styles.recentIcon, { backgroundColor: `${colors.primary}15` }]}>
+                  <FileText size={18} color={colors.primary} />
+                </View>
+                <View style={styles.recentMeta}>
+                  <Text style={[styles.recentName, { color: colors.text }]} numberOfLines={1}>
+                    {file.name}
+                  </Text>
+                  <Text style={[styles.recentInfo, { color: colors.textSecondary }]}>
+                    {formatFileSize(file.size)} • {formatOpenedAt(file.openedAt)}
+                  </Text>
+                </View>
+                <TouchableOpacity style={styles.recentAction} onPress={() => openViewer(file)}>
+                  <History size={16} color={colors.textSecondary} />
+                </TouchableOpacity>
               </TouchableOpacity>
-            </TouchableOpacity>
-          ))}
+            ))
+          )}
         </View>
 
         <View style={styles.sectionHeader}>
@@ -291,6 +350,28 @@ const styles = StyleSheet.create({
   },
   recentAction: {
     padding: 6,
+  },
+  emptyState: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontFamily: 'Inter_700Bold',
+    textAlign: 'center',
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    fontFamily: 'Inter_500Medium',
+    textAlign: 'center',
+  },
+  emptyButton: {
+    marginTop: 8,
+    alignSelf: 'stretch',
   },
   grid: {
     flexDirection: 'row',

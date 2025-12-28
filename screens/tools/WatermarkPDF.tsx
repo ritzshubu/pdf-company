@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile, WatermarkOptions } from '@/types';
 import * as ImagePicker from 'expo-image-picker';
@@ -68,7 +69,7 @@ export const WatermarkPDF: React.FC = () => {
       setProcessing(true);
       setProgress(0);
 
-      const result = await PDFService.addWatermark(file.uri, options);
+      const result = await PDFService.addWatermark(file.uri, options, file.name);
       setResultUri(result);
       setProgress(100);
     } catch (error: any) {
@@ -268,6 +269,7 @@ export const WatermarkPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               Watermark added successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Watermarked PDF.pdf'} />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}

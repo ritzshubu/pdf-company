@@ -61,3 +61,18 @@ export const formatOpenedAt = (timestamp?: number) => {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
 
+export const generateOutputFileName = (originalFileName: string, toolName: string): string => {
+  // Remove extension from original file name
+  const nameWithoutExt = originalFileName.replace(/\.pdf$/i, '');
+  
+  // Format date as DDMMYYYY
+  const now = new Date();
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const year = now.getFullYear();
+  const dateStr = `${day}${month}${year}`;
+  
+  // Generate new file name: originalName_toolName-DDMMYYYY.pdf
+  return `${nameWithoutExt}_${toolName}-${dateStr}.pdf`;
+};
+

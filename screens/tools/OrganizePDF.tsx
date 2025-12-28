@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePDF } from '@/contexts/PDFContext';
@@ -8,6 +8,8 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
+import { InlinePDFPreview } from '@/components/InlinePDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
@@ -19,10 +21,53 @@ export const OrganizePDF: React.FC = () => {
   const [pageOrder, setPageOrder] = useState('');
   const [pagesToDelete, setPagesToDelete] = useState('');
   const [resultUri, setResultUri] = useState<string | null>(null);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [generatingPreview, setGeneratingPreview] = useState(false);
 
   const handleFileSelected = (selectedFile: PDFFile) => {
     setFile(selectedFile);
+    setPreviewUri(null);
+    setResultUri(null);
+    setPageOrder('');
+    setPagesToDelete('');
   };
+
+  // Generate preview when page order or deletion changes
+  useEffect(() => {
+    if (file && (pageOrder.trim() || pagesToDelete.trim())) {
+      const generatePreview = async () => {
+        try {
+          setGeneratingPreview(true);
+          const order = pageOrder
+            ? pageOrder.split(',').map((n) => parseInt(n.trim())).filter((n) => !isNaN(n) && n > 0)
+            : [];
+          const toDelete = pagesToDelete
+            ? pagesToDelete.split(',').map((n) => parseInt(n.trim()) - 1).filter((n) => !isNaN(n) && n >= 0)
+            : [];
+
+          // Only generate preview if we have valid inputs
+          if (order.length > 0 || toDelete.length > 0) {
+            const preview = await PDFService.organizePDF(file.uri, order, toDelete, file.name);
+            setPreviewUri(preview);
+          } else {
+            setPreviewUri(null);
+          }
+        } catch (err) {
+          console.error('Failed to generate preview:', err);
+          setPreviewUri(null);
+        } finally {
+          setGeneratingPreview(false);
+        }
+      };
+
+      // Debounce preview generation
+      const timer = setTimeout(generatePreview, 800);
+      return () => clearTimeout(timer);
+    } else if (file && !pageOrder.trim() && !pagesToDelete.trim()) {
+      // Show original file if no changes
+      setPreviewUri(null);
+    }
+  }, [file, pageOrder, pagesToDelete]);
 
   const handleOrganize = async () => {
     if (!file) {
@@ -41,7 +86,7 @@ export const OrganizePDF: React.FC = () => {
         ? pagesToDelete.split(',').map((n) => parseInt(n.trim()) - 1).filter((n) => !isNaN(n))
         : [];
 
-      const result = await PDFService.organizePDF(file.uri, order, toDelete);
+      const result = await PDFService.organizePDF(file.uri, order, toDelete, file.name);
       setResultUri(result);
       setProgress(100);
     } catch (error: any) {
@@ -92,6 +137,24 @@ export const OrganizePDF: React.FC = () => {
                 placeholderTextColor={colors.textSecondary}
               />
             </Card>
+
+            {previewUri && !generatingPreview && (
+              <Card>
+                <InlinePDFPreview
+                  fileUri={previewUri}
+                  fileName={file.name}
+                  height={350}
+                />
+              </Card>
+            )}
+
+            {generatingPreview && (
+              <Card>
+                <Text style={[styles.previewLoading, { color: colors.textSecondary }]}>
+                  Generating preview...
+                </Text>
+              </Card>
+            )}
           </>
         )}
 
@@ -102,6 +165,7 @@ export const OrganizePDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF organized successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Organized PDF.pdf'} />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}
@@ -156,6 +220,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 12,
+  },
+  previewLoading: {
+    fontSize: 14,
+    fontFamily: 'Inter_500Medium',
+    textAlign: 'center',
+    padding: 16,
   },
 });
 

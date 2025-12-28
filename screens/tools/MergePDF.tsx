@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
 import { X, GripVertical } from 'lucide-react-native';
@@ -85,6 +86,7 @@ export const MergePDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDFs merged successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName="Merged PDF.pdf" />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}

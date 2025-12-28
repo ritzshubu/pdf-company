@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
 
@@ -27,7 +28,9 @@ export const JPGToPDF: React.FC = () => {
       setProcessing(true);
       setProgress(0);
 
-      const result = await PDFService.imagesToPDF(images);
+      // Use first image name or default
+      const firstImageName = images[0] ? images[0].split('/').pop()?.replace(/\.[^/.]+$/, '') || 'images' : 'images';
+      const result = await PDFService.imagesToPDF(images, firstImageName);
       setResultUri(result);
       setProgress(100);
     } catch (error: any) {
@@ -58,6 +61,7 @@ export const JPGToPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF created successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName="Converted PDF.pdf" />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}

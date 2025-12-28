@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
@@ -46,7 +47,7 @@ export const ProtectPDF: React.FC = () => {
 
       // Note: pdf-lib doesn't support password protection directly
       // This would require additional libraries
-      const result = await PDFService.protectPDF(file.uri, password);
+      const result = await PDFService.protectPDF(file.uri, password, file.name);
       setResultUri(result);
       setProgress(100);
       setError('Note: Password protection requires additional native modules. The PDF has been saved but encryption is not yet implemented.');
@@ -99,6 +100,7 @@ export const ProtectPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF protected successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Protected PDF.pdf'} />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}

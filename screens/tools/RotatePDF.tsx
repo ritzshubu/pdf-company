@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePDF } from '@/contexts/PDFContext';
@@ -8,6 +8,8 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
+import { InlinePDFPreview } from '@/components/InlinePDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
 import { RotateCw } from 'lucide-react-native';
@@ -19,10 +21,35 @@ export const RotatePDF: React.FC = () => {
   const [file, setFile] = useState<PDFFile | null>(null);
   const [rotation, setRotation] = useState(90);
   const [resultUri, setResultUri] = useState<string | null>(null);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [generatingPreview, setGeneratingPreview] = useState(false);
 
   const handleFileSelected = (selectedFile: PDFFile) => {
     setFile(selectedFile);
+    setPreviewUri(null);
+    setResultUri(null);
   };
+
+  // Generate preview when rotation changes
+  useEffect(() => {
+    if (file && rotation) {
+      const generatePreview = async () => {
+        try {
+          setGeneratingPreview(true);
+          const preview = await PDFService.rotatePDF(file.uri, [], rotation, file.name);
+          setPreviewUri(preview);
+        } catch (err) {
+          console.error('Failed to generate preview:', err);
+        } finally {
+          setGeneratingPreview(false);
+        }
+      };
+
+      // Debounce preview generation
+      const timer = setTimeout(generatePreview, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [file, rotation]);
 
   const handleRotate = async () => {
     if (!file) {
@@ -35,7 +62,7 @@ export const RotatePDF: React.FC = () => {
       setProgress(0);
 
       // Rotate all pages (empty array means rotate all)
-      const result = await PDFService.rotatePDF(file.uri, [], rotation);
+      const result = await PDFService.rotatePDF(file.uri, [], rotation, file.name);
       setResultUri(result);
       setProgress(100);
     } catch (error: any) {
@@ -64,37 +91,57 @@ export const RotatePDF: React.FC = () => {
         </Card>
 
         {file && (
-          <Card>
-            <Text style={[styles.label, { color: colors.text }]}>Rotation Angle</Text>
-            <View style={styles.rotationContainer}>
-              {rotations.map((rot) => (
-                <TouchableOpacity
-                  key={rot.angle}
-                  style={[
-                    styles.rotationButton,
-                    {
-                      backgroundColor: rotation === rot.angle ? colors.primary : colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                  onPress={() => setRotation(rot.angle)}
-                >
-                  <RotateCw
-                    size={24}
-                    color={rotation === rot.angle ? '#FFFFFF' : colors.text}
-                  />
-                  <Text
+          <>
+            <Card>
+              <Text style={[styles.label, { color: colors.text }]}>Rotation Angle</Text>
+              <View style={styles.rotationContainer}>
+                {rotations.map((rot) => (
+                  <TouchableOpacity
+                    key={rot.angle}
                     style={[
-                      styles.rotationLabel,
-                      { color: rotation === rot.angle ? '#FFFFFF' : colors.text },
+                      styles.rotationButton,
+                      {
+                        backgroundColor: rotation === rot.angle ? colors.primary : colors.surface,
+                        borderColor: colors.border,
+                      },
                     ]}
+                    onPress={() => setRotation(rot.angle)}
                   >
-                    {rot.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </Card>
+                    <RotateCw
+                      size={24}
+                      color={rotation === rot.angle ? '#FFFFFF' : colors.text}
+                    />
+                    <Text
+                      style={[
+                        styles.rotationLabel,
+                        { color: rotation === rot.angle ? '#FFFFFF' : colors.text },
+                      ]}
+                    >
+                      {rot.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </Card>
+
+            {previewUri && !generatingPreview && (
+              <Card>
+                <InlinePDFPreview
+                  fileUri={previewUri}
+                  fileName={file.name}
+                  height={350}
+                />
+              </Card>
+            )}
+
+            {generatingPreview && (
+              <Card>
+                <Text style={[styles.previewLoading, { color: colors.textSecondary }]}>
+                  Generating preview...
+                </Text>
+              </Card>
+            )}
+          </>
         )}
 
         {processing && <ProgressBar progress={progress} label="Rotating PDF..." />}
@@ -104,6 +151,7 @@ export const RotatePDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF rotated successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Rotated PDF.pdf'} />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}
@@ -165,6 +213,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 12,
+  },
+  previewLoading: {
+    fontSize: 14,
+    fontFamily: 'Inter_500Medium',
+    textAlign: 'center',
+    padding: 16,
   },
 });
 

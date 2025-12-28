@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
@@ -48,7 +49,7 @@ export const SplitPDF: React.FC = () => {
         return;
       }
 
-      const results = await PDFService.splitPDF(file.uri, [{ start, end }]);
+      const results = await PDFService.splitPDF(file.uri, [{ start, end }], file.name);
       setResultUris(results);
       setProgress(100);
     } catch (error: any) {
@@ -106,7 +107,10 @@ export const SplitPDF: React.FC = () => {
               PDF split successfully!
             </Text>
             {resultUris.map((uri, index) => (
-              <ShareButton key={index} fileUri={uri} />
+              <React.Fragment key={index}>
+                <PDFPreview fileUri={uri} fileName={`Split PDF ${index + 1}.pdf`} />
+                <ShareButton fileUri={uri} />
+              </React.Fragment>
             ))}
           </Card>
         )}

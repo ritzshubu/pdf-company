@@ -1,13 +1,13 @@
 export const lightColors = {
-  background: '#FFFFFF',
+  background: '#fefaf6',
   surface: '#F9FAFB',
-  card: '#FFFFFF',
+  card: '#ffffff',
   text: '#111827',
   textSecondary: '#6B7280',
   border: '#E5E7EB',
   primary: '#3B82F6',
   error: '#EF4444',
-  success: '#10B981',
+  success: '#b97210',
   warning: '#F59E0B',
 };
 

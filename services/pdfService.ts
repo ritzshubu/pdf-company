@@ -5,6 +5,7 @@ import {
 } from 'expo-file-system';
 import { decode as atob, encode as btoa } from 'base-64';
 import { PDFFile, WatermarkOptions, PageNumberOptions, CropOptions } from '@/types';
+import { generateOutputFileName } from '@/utils/files';
 
 export class PDFService {
   private static base64Encoding() {
@@ -80,7 +81,7 @@ export class PDFService {
     return PDFDocument.load(bytes);
   }
 
-  static async savePDF(pdfDoc: PDFDocument): Promise<string> {
+  static async savePDF(pdfDoc: PDFDocument, fileName?: string): Promise<string> {
     const pdfBytes = await pdfDoc.save();
     // Convert to base64 in chunks to avoid call stack overflow on large PDFs
     const chunkSize = 0x8000;
@@ -90,8 +91,8 @@ export class PDFService {
       binary += String.fromCharCode(...slice);
     }
     const base64 = btoa(binary);
-    const fileName = `pdf_${Date.now()}.pdf`;
-    const targetFile = new File(Paths.cache, fileName);
+    const safeFileName = fileName ? fileName.replace(/\s+/g, '_') : `pdf_${Date.now()}.pdf`;
+    const targetFile = new File(Paths.cache, safeFileName);
     await this.writeBase64(targetFile, base64);
     return targetFile.uri;
   }
@@ -105,27 +106,32 @@ export class PDFService {
       pages.forEach((page) => mergedPdf.addPage(page));
     }
     
-    return this.savePDF(mergedPdf);
+    const originalName = files[0]?.name || 'document.pdf';
+    const outputFileName = generateOutputFileName(originalName, 'merge');
+    return this.savePDF(mergedPdf, outputFileName);
   }
 
-  static async splitPDF(uri: string, pageRanges: { start: number; end: number }[]): Promise<string[]> {
+  static async splitPDF(uri: string, pageRanges: { start: number; end: number }[], originalFileName?: string): Promise<string[]> {
     const sourcePdf = await this.readPDF(uri);
     const results: string[] = [];
+    const baseName = originalFileName || this.safeFileNameFromUri(uri);
     
-    for (const range of pageRanges) {
+    for (let i = 0; i < pageRanges.length; i++) {
+      const range = pageRanges[i];
       const newPdf = await PDFDocument.create();
       const pages = await newPdf.copyPages(
         sourcePdf,
         Array.from({ length: range.end - range.start + 1 }, (_, i) => range.start - 1 + i)
       );
       pages.forEach((page) => newPdf.addPage(page));
-      results.push(await this.savePDF(newPdf));
+      const outputFileName = generateOutputFileName(baseName, `split-${i + 1}`);
+      results.push(await this.savePDF(newPdf, outputFileName));
     }
     
     return results;
   }
 
-  static async compressPDF(uri: string): Promise<string> {
+  static async compressPDF(uri: string, originalFileName?: string): Promise<string> {
     const pdf = await this.readPDF(uri);
     // Basic compression by removing unnecessary metadata
     pdf.setTitle('');
@@ -134,10 +140,12 @@ export class PDFService {
     pdf.setKeywords([]);
     pdf.setProducer('');
     pdf.setCreator('');
-    return this.savePDF(pdf);
+    const baseName = originalFileName || this.safeFileNameFromUri(uri);
+    const outputFileName = generateOutputFileName(baseName, 'compress');
+    return this.savePDF(pdf, outputFileName);
   }
 
-  static async rotatePDF(uri: string, pageIndices: number[], angle: number): Promise<string> {
+  static async rotatePDF(uri: string, pageIndices: number[], angle: number, originalFileName?: string): Promise<string> {
     const pdf = await this.readPDF(uri);
     const pages = pdf.getPages();
     
@@ -156,13 +164,16 @@ export class PDFService {
       });
     }
     
-    return this.savePDF(pdf);
+    const baseName = originalFileName || this.safeFileNameFromUri(uri);
+    const outputFileName = generateOutputFileName(baseName, 'rotate');
+    return this.savePDF(pdf, outputFileName);
   }
 
   static async organizePDF(
     uri: string,
     pageOrder: number[],
-    pagesToDelete: number[] = []
+    pagesToDelete: number[] = [],
+    originalFileName?: string
   ): Promise<string> {
     const sourcePdf = await this.readPDF(uri);
     const newPdf = await PDFDocument.create();
@@ -177,10 +188,12 @@ export class PDFService {
       }
     }
     
-    return this.savePDF(newPdf);
+    const baseName = originalFileName || this.safeFileNameFromUri(uri);
+    const outputFileName = generateOutputFileName(baseName, 'organize');
+    return this.savePDF(newPdf, outputFileName);
   }
 
-  static async imagesToPDF(imageUris: string[]): Promise<string> {
+  static async imagesToPDF(imageUris: string[], originalFileName?: string): Promise<string> {
     const pdf = await PDFDocument.create();
     
     for (const imageUri of imageUris) {
@@ -219,12 +232,15 @@ export class PDFService {
       });
     }
     
-    return this.savePDF(pdf);
+    const baseName = originalFileName || 'images';
+    const outputFileName = generateOutputFileName(baseName, 'jpg-to-pdf');
+    return this.savePDF(pdf, outputFileName);
   }
 
   static async addWatermark(
     uri: string,
-    options: WatermarkOptions
+    options: WatermarkOptions,
+    originalFileName?: string
   ): Promise<string> {
     const pdf = await this.readPDF(uri);
     const pages = pdf.getPages();
@@ -309,12 +325,15 @@ export class PDFService {
       }
     }
     
-    return this.savePDF(pdf);
+    const baseName = originalFileName || this.safeFileNameFromUri(uri);
+    const outputFileName = generateOutputFileName(baseName, 'watermark');
+    return this.savePDF(pdf, outputFileName);
   }
 
   static async addPageNumbers(
     uri: string,
-    options: PageNumberOptions
+    options: PageNumberOptions,
+    originalFileName?: string
   ): Promise<string> {
     const pdf = await this.readPDF(uri);
     const pages = pdf.getPages();
@@ -342,27 +361,33 @@ export class PDFService {
       });
     });
     
-    return this.savePDF(pdf);
+    const baseName = originalFileName || this.safeFileNameFromUri(uri);
+    const outputFileName = generateOutputFileName(baseName, 'page-numbers');
+    return this.savePDF(pdf, outputFileName);
   }
 
-  static async protectPDF(uri: string, password: string): Promise<string> {
+  static async protectPDF(uri: string, password: string, originalFileName?: string): Promise<string> {
     // pdf-lib doesn't support password protection directly
     // This is a limitation - we'll save the PDF and note that encryption
     // would require additional native modules
     const pdf = await this.readPDF(uri);
     // In a real implementation, you'd need a library that supports encryption
     // For now, we'll just save it
-    return this.savePDF(pdf);
+    const baseName = originalFileName || this.safeFileNameFromUri(uri);
+    const outputFileName = generateOutputFileName(baseName, 'protect');
+    return this.savePDF(pdf, outputFileName);
   }
 
-  static async unlockPDF(uri: string, password: string): Promise<string> {
+  static async unlockPDF(uri: string, password: string, originalFileName?: string): Promise<string> {
     // Similar limitation - pdf-lib doesn't handle password-protected PDFs
     // This would require additional native modules
     const pdf = await this.readPDF(uri);
-    return this.savePDF(pdf);
+    const baseName = originalFileName || this.safeFileNameFromUri(uri);
+    const outputFileName = generateOutputFileName(baseName, 'unlock');
+    return this.savePDF(pdf, outputFileName);
   }
 
-  static async cropPDF(uri: string, options: CropOptions): Promise<string> {
+  static async cropPDF(uri: string, options: CropOptions, originalFileName?: string): Promise<string> {
     const sourcePdf = await this.readPDF(uri);
     const croppedPdf = await PDFDocument.create();
     const pages = sourcePdf.getPages();
@@ -397,7 +422,9 @@ export class PDFService {
       });
     }
 
-    return this.savePDF(croppedPdf);
+    const baseName = originalFileName || this.safeFileNameFromUri(uri);
+    const outputFileName = generateOutputFileName(baseName, 'crop');
+    return this.savePDF(croppedPdf, outputFileName);
   }
 
   static async getPageCount(uri: string): Promise<number> {

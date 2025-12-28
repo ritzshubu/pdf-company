@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile, PageNumberOptions } from '@/types';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
@@ -38,7 +39,7 @@ export const PageNumbersPDF: React.FC = () => {
       setProcessing(true);
       setProgress(0);
 
-      const result = await PDFService.addPageNumbers(file.uri, options);
+      const result = await PDFService.addPageNumbers(file.uri, options, file.name);
       setResultUri(result);
       setProgress(100);
     } catch (error: any) {
@@ -147,6 +148,7 @@ export const PageNumbersPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               Page numbers added successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName={file?.name || 'PDF with Page Numbers.pdf'} />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}

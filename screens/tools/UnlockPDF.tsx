@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
@@ -40,7 +41,7 @@ export const UnlockPDF: React.FC = () => {
 
       // Note: pdf-lib doesn't support password-protected PDFs
       // This would require additional libraries
-      const result = await PDFService.unlockPDF(file.uri, password);
+      const result = await PDFService.unlockPDF(file.uri, password, file.name);
       setResultUri(result);
       setProgress(100);
       setError('Note: Password removal requires additional native modules. The PDF has been saved but decryption is not yet implemented.');
@@ -84,6 +85,7 @@ export const UnlockPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF unlocked successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Unlocked PDF.pdf'} />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}

@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
 import { PDFFile } from '@/types';
 import { PDFService } from '@/services/pdfService';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
@@ -49,7 +50,7 @@ export const CropPDF: React.FC = () => {
     try {
       setProcessing(true);
       setProgress(0);
-      const result = await PDFService.cropPDF(file.uri, { top, bottom, left, right });
+      const result = await PDFService.cropPDF(file.uri, { top, bottom, left, right }, file.name);
       setResultUri(result);
       setProgress(100);
     } catch (error: any) {
@@ -142,6 +143,7 @@ export const CropPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF cropped successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Cropped PDF.pdf'} />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}

@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
 import { ShareButton } from '@/components/ShareButton';
+import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
 import { File } from 'expo-file-system';
@@ -42,7 +43,7 @@ export const CompressPDF: React.FC = () => {
       setProcessing(true);
       setProgress(0);
 
-      const result = await PDFService.compressPDF(file.uri);
+      const result = await PDFService.compressPDF(file.uri, file.name);
       setResultUri(result);
       
       const fileInfo = new File(result).info();
@@ -117,6 +118,7 @@ export const CompressPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF compressed successfully!
             </Text>
+            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Compressed PDF.pdf'} fileSize={compressedSize || undefined} />
             <ShareButton fileUri={resultUri} />
           </Card>
         )}

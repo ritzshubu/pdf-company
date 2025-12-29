@@ -7,7 +7,7 @@ import { FilePicker } from '@/components/FilePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
 import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
@@ -87,7 +87,7 @@ export const MergePDF: React.FC = () => {
               PDFs merged successfully!
             </Text>
             <PDFPreview fileUri={resultUri} fileName="Merged PDF.pdf" />
-            <ShareButton fileUri={resultUri} />
+            <FileActionButtons fileUri={resultUri} fileName="Merged PDF.pdf" />
           </Card>
         )}
 

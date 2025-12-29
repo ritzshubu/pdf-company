@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useNavigation } from 'expo-router';
 import { DrawerActions, useFocusEffect } from '@react-navigation/native';
-import { AlignJustify, Search, FileText, FolderOpen, History, LucideIcon } from 'lucide-react-native';
+import { AlignJustify, FileText, FolderOpen, History, LucideIcon } from 'lucide-react-native';
 import * as Icons from 'lucide-react-native';
 import { useTheme } from '@/theme/ThemeContext';
 import { ToolCard } from '@/components/ToolCard';
@@ -99,15 +99,6 @@ export default function HomeScreen() {
           <View style={styles.topTitle}>
             <Text style={[styles.title, { color: colors.text }]}>PDF Company</Text>
           </View>
-        </View>
-
-        <View style={[styles.searchBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Search size={18} color={colors.textSecondary} />
-          <TextInput
-            placeholder="Search PDF"
-            placeholderTextColor={colors.textSecondary}
-            style={[styles.searchInput, { color: colors.text }]}
-          />
         </View>
 
         <View style={styles.sectionHeader}>
@@ -252,22 +243,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 20,
-    gap: 10,
-    maxHeight: 60,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: 'Inter_500Medium',
   },
   sectionHeader: {
     flexDirection: 'row',

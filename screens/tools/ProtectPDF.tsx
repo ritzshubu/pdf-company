@@ -7,7 +7,8 @@ import { FilePicker } from '@/components/FilePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
+import { RenameFileInput } from '@/components/RenameFileInput';
 import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
@@ -20,6 +21,7 @@ export const ProtectPDF: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resultUri, setResultUri] = useState<string | null>(null);
+  const [resultFileName, setResultFileName] = useState<string>('');
 
   const handleFileSelected = (selectedFile: PDFFile) => {
     setFile(selectedFile);
@@ -49,6 +51,7 @@ export const ProtectPDF: React.FC = () => {
       // This would require additional libraries
       const result = await PDFService.protectPDF(file.uri, password, file.name);
       setResultUri(result);
+      setResultFileName(file.name || 'Protected PDF.pdf');
       setProgress(100);
       setError('Note: Password protection requires additional native modules. The PDF has been saved but encryption is not yet implemented.');
     } catch (error: any) {
@@ -66,7 +69,10 @@ export const ProtectPDF: React.FC = () => {
           <Text style={[styles.label, { color: colors.text }]}>Select PDF to Protect</Text>
           <FilePicker onFileSelected={handleFileSelected} />
           {file && (
-            <Text style={[styles.fileName, { color: colors.textSecondary }]}>{file.name}</Text>
+            <Text style={[styles.fileName, { color: colors.textSecondary, marginTop: 8 }]}>{file.name}</Text>
+          )}
+          {file && (
+            <PDFPreview fileUri={file.uri} fileName={file.name} />
           )}
         </Card>
 
@@ -100,8 +106,13 @@ export const ProtectPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF protected successfully!
             </Text>
-            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Protected PDF.pdf'} />
-            <ShareButton fileUri={resultUri} />
+            <RenameFileInput
+              initialFileName={resultFileName}
+              onRename={setResultFileName}
+              fileExtension="pdf"
+            />
+            <PDFPreview fileUri={resultUri} fileName={resultFileName} />
+            <FileActionButtons fileUri={resultUri} fileName={resultFileName} />
           </Card>
         )}
 

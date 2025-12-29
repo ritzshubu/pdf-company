@@ -7,7 +7,7 @@ import { FilePicker } from '@/components/FilePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
 import { PDFPreview } from '@/components/PDFPreview';
 import { PDFFile } from '@/types';
 import { PDFService } from '@/services/pdfService';
@@ -68,7 +68,10 @@ export const CropPDF: React.FC = () => {
           <Text style={[styles.label, { color: colors.text }]}>Select PDF to Crop</Text>
           <FilePicker onFileSelected={handleFileSelected} />
           {file && (
-            <Text style={[styles.fileName, { color: colors.textSecondary }]}>{file.name}</Text>
+            <Text style={[styles.fileName, { color: colors.textSecondary, marginTop: 8 }]}>{file.name}</Text>
+          )}
+          {file && (
+            <PDFPreview fileUri={file.uri} fileName={file.name} />
           )}
         </Card>
 
@@ -144,7 +147,7 @@ export const CropPDF: React.FC = () => {
               PDF cropped successfully!
             </Text>
             <PDFPreview fileUri={resultUri} fileName={file?.name || 'Cropped PDF.pdf'} />
-            <ShareButton fileUri={resultUri} />
+            <FileActionButtons fileUri={resultUri} fileName={file?.name || 'Cropped PDF.pdf'} />
           </Card>
         )}
 

@@ -7,7 +7,8 @@ import { FilePicker } from '@/components/FilePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
+import { RenameFileInput } from '@/components/RenameFileInput';
 import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
@@ -19,6 +20,7 @@ export const CompressPDF: React.FC = () => {
   const { processing, setProcessing, progress, setProgress, error, setError, clearError } = usePDF();
   const [file, setFile] = useState<PDFFile | null>(null);
   const [resultUri, setResultUri] = useState<string | null>(null);
+  const [resultFileName, setResultFileName] = useState<string>('');
   const [originalSize, setOriginalSize] = useState<number | null>(null);
   const [compressedSize, setCompressedSize] = useState<number | null>(null);
 
@@ -45,6 +47,7 @@ export const CompressPDF: React.FC = () => {
 
       const result = await PDFService.compressPDF(file.uri, file.name);
       setResultUri(result);
+      setResultFileName(file.name || 'Compressed PDF.pdf');
       
       const fileInfo = new File(result).info();
       if (fileInfo.exists && typeof fileInfo.size === 'number') {
@@ -77,7 +80,10 @@ export const CompressPDF: React.FC = () => {
           <Text style={[styles.label, { color: colors.text }]}>Select PDF to Compress</Text>
           <FilePicker onFileSelected={handleFileSelected} />
           {file && (
-            <Text style={[styles.fileName, { color: colors.textSecondary }]}>{file.name}</Text>
+            <Text style={[styles.fileName, { color: colors.textSecondary, marginTop: 8 }]}>{file.name}</Text>
+          )}
+          {file && (
+            <PDFPreview fileUri={file.uri} fileName={file.name} fileSize={originalSize || undefined} />
           )}
         </Card>
 
@@ -118,8 +124,13 @@ export const CompressPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF compressed successfully!
             </Text>
-            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Compressed PDF.pdf'} fileSize={compressedSize || undefined} />
-            <ShareButton fileUri={resultUri} />
+            <RenameFileInput
+              initialFileName={resultFileName}
+              onRename={setResultFileName}
+              fileExtension="pdf"
+            />
+            <PDFPreview fileUri={resultUri} fileName={resultFileName} fileSize={compressedSize || undefined} />
+            <FileActionButtons fileUri={resultUri} fileName={resultFileName} />
           </Card>
         )}
 

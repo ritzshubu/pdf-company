@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePDF } from '@/contexts/PDFContext';
 import { useTheme } from '@/theme/ThemeContext';
@@ -7,7 +7,8 @@ import { FilePicker } from '@/components/FilePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
+import { RenameFileInput } from '@/components/RenameFileInput';
 import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
@@ -18,7 +19,9 @@ export const UnlockPDF: React.FC = () => {
   const { processing, setProcessing, progress, setProgress, error, setError, clearError } = usePDF();
   const [file, setFile] = useState<PDFFile | null>(null);
   const [password, setPassword] = useState('');
+  const [removePassword, setRemovePassword] = useState(false);
   const [resultUri, setResultUri] = useState<string | null>(null);
+  const [resultFileName, setResultFileName] = useState<string>('');
 
   const handleFileSelected = (selectedFile: PDFFile) => {
     setFile(selectedFile);
@@ -39,12 +42,25 @@ export const UnlockPDF: React.FC = () => {
       setProcessing(true);
       setProgress(0);
 
-      // Note: pdf-lib doesn't support password-protected PDFs
-      // This would require additional libraries
-      const result = await PDFService.unlockPDF(file.uri, password, file.name);
-      setResultUri(result);
-      setProgress(100);
-      setError('Note: Password removal requires additional native modules. The PDF has been saved but decryption is not yet implemented.');
+      // Try to read PDF with password
+      try {
+        // Note: pdf-lib doesn't support password-protected PDFs directly
+        // This would require additional libraries like pdfjs-dist
+        // For now, we'll attempt to read it and show appropriate message
+        const result = await PDFService.unlockPDF(file.uri, password, file.name);
+        setResultUri(result);
+        setResultFileName(removePassword ? file.name.replace('.pdf', '_unlocked.pdf') : file.name);
+        setProgress(100);
+        if (removePassword) {
+          setError('Note: Password removal requires additional native modules. The PDF has been saved but decryption is not yet implemented.');
+        }
+      } catch (err: any) {
+        if (err.message?.includes('password') || err.message?.includes('encrypted')) {
+          setError('Invalid password or PDF is encrypted. Please check the password and try again.');
+        } else {
+          throw err;
+        }
+      }
     } catch (error: any) {
       setError(error.message || 'Failed to unlock PDF. Please check the password.');
     } finally {
@@ -60,7 +76,10 @@ export const UnlockPDF: React.FC = () => {
           <Text style={[styles.label, { color: colors.text }]}>Select PDF to Unlock</Text>
           <FilePicker onFileSelected={handleFileSelected} />
           {file && (
-            <Text style={[styles.fileName, { color: colors.textSecondary }]}>{file.name}</Text>
+            <Text style={[styles.fileName, { color: colors.textSecondary, marginTop: 8 }]}>{file.name}</Text>
+          )}
+          {file && (
+            <PDFPreview fileUri={file.uri} fileName={file.name} />
           )}
         </Card>
 
@@ -75,6 +94,23 @@ export const UnlockPDF: React.FC = () => {
               placeholderTextColor={colors.textSecondary}
               secureTextEntry
             />
+            <View style={styles.toggleContainer}>
+              <Text style={[styles.toggleLabel, { color: colors.text }]}>
+                Remove password protection
+              </Text>
+              <TouchableOpacity
+                style={[
+                  styles.toggle,
+                  { backgroundColor: removePassword ? colors.primary : colors.surface, borderColor: colors.border }
+                ]}
+                onPress={() => setRemovePassword(!removePassword)}
+              >
+                <View style={[
+                  styles.toggleThumb,
+                  { backgroundColor: removePassword ? '#FFFFFF' : colors.textSecondary, left: removePassword ? 20 : 2 }
+                ]} />
+              </TouchableOpacity>
+            </View>
           </Card>
         )}
 
@@ -83,10 +119,15 @@ export const UnlockPDF: React.FC = () => {
         {resultUri && (
           <Card>
             <Text style={[styles.successText, { color: colors.success }]}>
-              PDF unlocked successfully!
+              PDF {removePassword ? 'unlocked' : 'processed'} successfully!
             </Text>
-            <PDFPreview fileUri={resultUri} fileName={file?.name || 'Unlocked PDF.pdf'} />
-            <ShareButton fileUri={resultUri} />
+            <RenameFileInput
+              initialFileName={resultFileName}
+              onRename={setResultFileName}
+              fileExtension="pdf"
+            />
+            <PDFPreview fileUri={resultUri} fileName={resultFileName} />
+            <FileActionButtons fileUri={resultUri} fileName={resultFileName} />
           </Card>
         )}
 
@@ -136,6 +177,31 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 12,
+  },
+  toggleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 16,
+  },
+  toggleLabel: {
+    fontSize: 14,
+    flex: 1,
+  },
+  toggle: {
+    width: 44,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    position: 'relative',
+  },
+  toggleThumb: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    position: 'absolute',
+    top: 1,
+    transition: 'left 0.2s',
   },
 });
 

@@ -7,7 +7,7 @@ import { FilePicker } from '@/components/FilePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
 import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile } from '@/types';
@@ -67,7 +67,10 @@ export const SplitPDF: React.FC = () => {
           <Text style={[styles.label, { color: colors.text }]}>Select PDF to Split</Text>
           <FilePicker onFileSelected={handleFileSelected} />
           {file && (
-            <Text style={[styles.fileName, { color: colors.textSecondary }]}>{file.name}</Text>
+            <Text style={[styles.fileName, { color: colors.textSecondary, marginTop: 8 }]}>{file.name}</Text>
+          )}
+          {file && (
+            <PDFPreview fileUri={file.uri} fileName={file.name} />
           )}
         </Card>
 
@@ -109,7 +112,7 @@ export const SplitPDF: React.FC = () => {
             {resultUris.map((uri, index) => (
               <React.Fragment key={index}>
                 <PDFPreview fileUri={uri} fileName={`Split PDF ${index + 1}.pdf`} />
-                <ShareButton fileUri={uri} />
+                <FileActionButtons fileUri={uri} fileName={`Split PDF ${index + 1}.pdf`} />
               </React.Fragment>
             ))}
           </Card>

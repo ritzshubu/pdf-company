@@ -7,7 +7,7 @@ import { FilePicker } from '@/components/FilePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
 import { PDFPreview } from '@/components/PDFPreview';
 import { InlinePDFPreview } from '@/components/InlinePDFPreview';
 import { PDFService } from '@/services/pdfService';
@@ -104,7 +104,10 @@ export const OrganizePDF: React.FC = () => {
           <Text style={[styles.label, { color: colors.text }]}>Select PDF to Organize</Text>
           <FilePicker onFileSelected={handleFileSelected} />
           {file && (
-            <Text style={[styles.fileName, { color: colors.textSecondary }]}>{file.name}</Text>
+            <Text style={[styles.fileName, { color: colors.textSecondary, marginTop: 8 }]}>{file.name}</Text>
+          )}
+          {file && (
+            <PDFPreview fileUri={file.uri} fileName={file.name} />
           )}
         </Card>
 
@@ -166,7 +169,7 @@ export const OrganizePDF: React.FC = () => {
               PDF organized successfully!
             </Text>
             <PDFPreview fileUri={resultUri} fileName={file?.name || 'Organized PDF.pdf'} />
-            <ShareButton fileUri={resultUri} />
+            <FileActionButtons fileUri={resultUri} fileName={file?.name || 'Organized PDF.pdf'} />
           </Card>
         )}
 

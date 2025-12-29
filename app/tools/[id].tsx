@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, BackHandler } from 'react-native';
 import { ArrowLeft } from 'lucide-react-native';
 import { useTheme } from '@/theme/ThemeContext';
+import { useCallback } from 'react';
 import { TOOLS } from '@/constants/tools';
 import { MergePDF } from '@/screens/tools/MergePDF';
 import { SplitPDF } from '@/screens/tools/SplitPDF';
@@ -19,33 +20,41 @@ import { ProtectPDF } from '@/screens/tools/ProtectPDF';
 import { UnlockPDF } from '@/screens/tools/UnlockPDF';
 import { ToolId } from '@/types';
 
-const TOOL_COMPONENTS: Record<ToolId, React.ReactNode> = {
-  merge: <MergePDF />,
-  split: <SplitPDF />,
-  compress: <CompressPDF />,
-  rotate: <RotatePDF />,
-  organize: <OrganizePDF />,
-  'jpg-to-pdf': <JPGToPDF />,
-  'pdf-to-jpg': <PDFToJPG />,
-  watermark: <WatermarkPDF />,
-  'page-numbers': <PageNumbersPDF />,
-  crop: <CropPDF />,
-  protect: <ProtectPDF />,
-  unlock: <UnlockPDF />,
+const TOOL_COMPONENTS: Record<ToolId, React.ComponentType> = {
+  merge: MergePDF,
+  split: SplitPDF,
+  compress: CompressPDF,
+  rotate: RotatePDF,
+  organize: OrganizePDF,
+  'jpg-to-pdf': JPGToPDF,
+  'pdf-to-jpg': PDFToJPG,
+  watermark: WatermarkPDF,
+  'page-numbers': PageNumbersPDF,
+  crop: CropPDF,
+  protect: ProtectPDF,
+  unlock: UnlockPDF,
 };
 
 export default function ToolScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id: ToolId | string }>();
   const { colors } = useTheme();
+  const [key, setKey] = React.useState(0);
 
   const toolId = Array.isArray(params.id) ? params.id[0] : params.id;
   const tool = TOOLS.find((t) => t.id === toolId);
-  const toolContent = (toolId && TOOL_COMPONENTS[toolId as ToolId]) || null;
+  const ToolComponent = (toolId && TOOL_COMPONENTS[toolId as ToolId]) || null;
 
   const handleBack = () => {
     router.replace('/');
   };
+
+  // Reset component when screen comes into focus (user navigates back)
+  useFocusEffect(
+    useCallback(() => {
+      setKey((prev) => prev + 1);
+    }, [toolId])
+  );
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -72,7 +81,7 @@ export default function ToolScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        {toolContent ?? <Text style={{ color: colors.textSecondary }}>Tool not found.</Text>}
+        {ToolComponent ? <ToolComponent key={key} /> : <Text style={{ color: colors.textSecondary }}>Tool not found.</Text>}
       </ScrollView>
     </SafeAreaView>
   );

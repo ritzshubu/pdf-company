@@ -7,7 +7,7 @@ import { FilePicker } from '@/components/FilePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
 import { PDFPreview } from '@/components/PDFPreview';
 import { InlinePDFPreview } from '@/components/InlinePDFPreview';
 import { PDFService } from '@/services/pdfService';
@@ -86,7 +86,10 @@ export const RotatePDF: React.FC = () => {
           <Text style={[styles.label, { color: colors.text }]}>Select PDF to Rotate</Text>
           <FilePicker onFileSelected={handleFileSelected} />
           {file && (
-            <Text style={[styles.fileName, { color: colors.textSecondary }]}>{file.name}</Text>
+            <Text style={[styles.fileName, { color: colors.textSecondary, marginTop: 8 }]}>{file.name}</Text>
+          )}
+          {file && (
+            <PDFPreview fileUri={file.uri} fileName={file.name} />
           )}
         </Card>
 
@@ -124,7 +127,7 @@ export const RotatePDF: React.FC = () => {
               </View>
             </Card>
 
-            {previewUri && !generatingPreview && (
+            {previewUri && !generatingPreview && !resultUri && (
               <Card>
                 <InlinePDFPreview
                   fileUri={previewUri}
@@ -134,7 +137,7 @@ export const RotatePDF: React.FC = () => {
               </Card>
             )}
 
-            {generatingPreview && (
+            {generatingPreview && !resultUri && (
               <Card>
                 <Text style={[styles.previewLoading, { color: colors.textSecondary }]}>
                   Generating preview...
@@ -152,7 +155,7 @@ export const RotatePDF: React.FC = () => {
               PDF rotated successfully!
             </Text>
             <PDFPreview fileUri={resultUri} fileName={file?.name || 'Rotated PDF.pdf'} />
-            <ShareButton fileUri={resultUri} />
+            <FileActionButtons fileUri={resultUri} fileName={file?.name || 'Rotated PDF.pdf'} />
           </Card>
         )}
 

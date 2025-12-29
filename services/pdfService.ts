@@ -232,8 +232,8 @@ export class PDFService {
       });
     }
     
-    const baseName = originalFileName || 'images';
-    const outputFileName = generateOutputFileName(baseName, 'jpg-to-pdf');
+    const baseName = originalFileName || 'imagesToPDF';
+    const outputFileName = baseName.endsWith('.pdf') ? baseName : `${baseName}.pdf`;
     return this.savePDF(pdf, outputFileName);
   }
 

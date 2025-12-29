@@ -7,7 +7,7 @@ import { FilePicker } from '@/components/FilePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
 import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile, WatermarkOptions } from '@/types';
@@ -95,7 +95,10 @@ export const WatermarkPDF: React.FC = () => {
           <Text style={[styles.label, { color: colors.text }]}>Select PDF</Text>
           <FilePicker onFileSelected={handleFileSelected} />
           {file && (
-            <Text style={[styles.fileName, { color: colors.textSecondary }]}>{file.name}</Text>
+            <Text style={[styles.fileName, { color: colors.textSecondary, marginTop: 8 }]}>{file.name}</Text>
+          )}
+          {file && (
+            <PDFPreview fileUri={file.uri} fileName={file.name} />
           )}
         </Card>
 
@@ -270,7 +273,7 @@ export const WatermarkPDF: React.FC = () => {
               Watermark added successfully!
             </Text>
             <PDFPreview fileUri={resultUri} fileName={file?.name || 'Watermarked PDF.pdf'} />
-            <ShareButton fileUri={resultUri} />
+            <FileActionButtons fileUri={resultUri} fileName={file?.name || 'Watermarked PDF.pdf'} />
           </Card>
         )}
 

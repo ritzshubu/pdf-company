@@ -5,11 +5,16 @@ import {
   StyleSheet,
   TouchableOpacity,
   Switch,
+  Linking,
 } from 'react-native';
 import { DrawerContentComponentProps, DrawerContentScrollView } from '@react-navigation/drawer';
+import { Share } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Home, FileStack, FolderSearch, Star, Share2, Moon, Sun } from 'lucide-react-native';
+import { FileStack, Share2, Moon, Sun, ShieldCheck } from 'lucide-react-native';
 import { useTheme } from '@/theme/ThemeContext';
+import { pickPDFs } from '@/utils/files';
+import { RecentFiles } from '@/services/recentFiles';
+import { PDFFile } from '@/types';
 
 const DrawerItem = ({
   label,
@@ -38,7 +43,40 @@ export const Sidebar: React.FC<DrawerContentComponentProps> = (props) => {
   const router = useRouter();
   const { colorScheme, colors, toggleTheme } = useTheme();
 
-  const goHome = () => router.push('/');
+  const openDocuments = async () => {
+    try {
+      const files = await pickPDFs(false);
+      if (!files || !files[0]) return;
+      const file: PDFFile = files[0];
+      await RecentFiles.add(file);
+      router.push({
+        pathname: '/viewer',
+        params: {
+          uri: file.uri,
+          name: file.name,
+          size: file.size ? String(file.size) : undefined,
+        },
+      });
+    } catch (e) {
+      console.warn('Open documents failed', e);
+    }
+  };
+  const shareApp = async () => {
+    try {
+      await Share.share({
+        message: 'Try PDF Company - All-in-One PDF Tools. Process PDFs securely on your device.',
+      });
+    } catch (e) {
+      console.warn('Share failed', e);
+    }
+  };
+  const openPrivacy = async () => {
+    try {
+      await Linking.openURL('https://shubhamrathour.com/pdf-company/privacy-policy');
+    } catch (e) {
+      console.warn('Open privacy link failed', e);
+    }
+  };
 
   return (
     <DrawerContentScrollView
@@ -51,30 +89,19 @@ export const Sidebar: React.FC<DrawerContentComponentProps> = (props) => {
 
       <View style={styles.section}>
         <DrawerItem
-          label="Home"
-          icon={<Home size={20} color={colors.text} />}
-          onPress={goHome}
-          active={props.state.routeNames[props.state.index] === 'index'}
-        />
-        <DrawerItem
           label="Documents"
           icon={<FileStack size={20} color={colors.text} />}
-          onPress={goHome}
-        />
-        <DrawerItem
-          label="Select Files"
-          icon={<FolderSearch size={20} color={colors.text} />}
-          onPress={goHome}
-        />
-        <DrawerItem
-          label="Favorite"
-          icon={<Star size={20} color={colors.text} />}
-          onPress={goHome}
+          onPress={openDocuments}
         />
         <DrawerItem
           label="Share app"
           icon={<Share2 size={20} color={colors.text} />}
-          onPress={goHome}
+          onPress={shareApp}
+        />
+        <DrawerItem
+          label="Privacy Policy"
+          icon={<ShieldCheck size={20} color={colors.text} />}
+          onPress={openPrivacy}
         />
       </View>
 

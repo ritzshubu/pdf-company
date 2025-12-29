@@ -1,4 +1,4 @@
-# PDF Company – All-in-One PDF Tools
+# PDF Company - All-in-One PDF Tools
 
 A comprehensive React Native (Expo) mobile application for performing multiple PDF operations completely offline and client-side.
 

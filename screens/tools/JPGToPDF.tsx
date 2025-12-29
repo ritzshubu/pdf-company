@@ -7,7 +7,7 @@ import { ImagePicker } from '@/components/ImagePicker';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Card } from '@/components/Card';
-import { ShareButton } from '@/components/ShareButton';
+import { FileActionButtons } from '@/components/FileActionButtons';
 import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
@@ -28,9 +28,8 @@ export const JPGToPDF: React.FC = () => {
       setProcessing(true);
       setProgress(0);
 
-      // Use first image name or default
-      const firstImageName = images[0] ? images[0].split('/').pop()?.replace(/\.[^/.]+$/, '') || 'images' : 'images';
-      const result = await PDFService.imagesToPDF(images, firstImageName);
+      // Use default name
+      const result = await PDFService.imagesToPDF(images, 'imagesToPDF');
       setResultUri(result);
       setProgress(100);
     } catch (error: any) {
@@ -47,8 +46,8 @@ export const JPGToPDF: React.FC = () => {
         <Card>
           <Text style={[styles.label, { color: colors.text }]}>Select Images</Text>
           <ImagePicker images={images} onImagesChange={setImages} maxImages={20} />
-          {images.length > 0 && (
-            <Text style={[styles.hint, { color: colors.textSecondary }]}>
+          {images.length > 0 && !resultUri && (
+            <Text style={[styles.hint, { color: colors.textSecondary, marginTop: 8 }]}>
               {images.length} image(s) selected
             </Text>
           )}
@@ -61,8 +60,8 @@ export const JPGToPDF: React.FC = () => {
             <Text style={[styles.successText, { color: colors.success }]}>
               PDF created successfully!
             </Text>
-            <PDFPreview fileUri={resultUri} fileName="Converted PDF.pdf" />
-            <ShareButton fileUri={resultUri} />
+            <PDFPreview fileUri={resultUri} fileName="imagesToPDF.pdf" />
+            <FileActionButtons fileUri={resultUri} fileName="imagesToPDF.pdf" />
           </Card>
         )}
 

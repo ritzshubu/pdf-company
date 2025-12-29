@@ -71,19 +71,20 @@ export const TOOLS: Tool[] = [
     icon: 'Crop',
     color: '#F97316',
   },
-  {
-    id: 'protect',
-    name: 'Protect PDF',
-    description: 'Add password protection',
-    icon: 'Lock',
-    color: '#EF4444',
-  },
-  {
-    id: 'unlock',
-    name: 'Unlock PDF',
-    description: 'Remove password protection',
-    icon: 'Unlock',
-    color: '#84CC16',
-  },
+  //TODO: Add protect and unlock PDF
+  // {
+  //   id: 'protect',
+  //   name: 'Protect PDF',
+  //   description: 'Add password protection',
+  //   icon: 'Lock',
+  //   color: '#EF4444',
+  // },
+  // {
+  //   id: 'unlock',
+  //   name: 'Unlock PDF',
+  //   description: 'Remove password protection',
+  //   icon: 'Unlock',
+  //   color: '#84CC16',
+  // },
 ];
 

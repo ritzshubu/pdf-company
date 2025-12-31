@@ -2,7 +2,7 @@
   "expo": {
     "name": "PDF company",
     "slug": "pdf-company",
-    "version": "1.0.0",
+    "version": "1.0.5",
     "orientation": "portrait",
     "scheme": "pdfcompany",
     "icon": "./assets/icon.png",

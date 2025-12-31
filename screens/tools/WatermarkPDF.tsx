@@ -162,7 +162,7 @@ export const WatermarkPDF: React.FC = () => {
                 </TouchableOpacity>
               </View>
               <Button
-                title="Use Cross Mark (cancelled cheque style)"
+                title="Cross Watermark"
                 onPress={applyCrossMark}
                 variant="outline"
                 style={{ marginTop: 12 }}

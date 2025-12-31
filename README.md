@@ -29,10 +29,9 @@ A comprehensive React Native (Expo) mobile application for performing multiple P
 - **React Native** with **Expo** (~52.0.0)
 - **TypeScript** for type safety
 - **pdf-lib** for PDF manipulation
-- **expo-document-picker** for file selection
+- **expo-document-picker** for file and image selection (no permissions required)
 - **expo-file-system** for file operations
-- **expo-sharing** for sharing PDFs
-- **expo-media-library** for media access
+- **expo-sharing** for sharing PDFs (uses system share sheet)
 - **lucide-react-native** for icons
 - **expo-router** for navigation
 

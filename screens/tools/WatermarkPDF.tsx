@@ -11,7 +11,7 @@ import { FileActionButtons } from '@/components/FileActionButtons';
 import { PDFPreview } from '@/components/PDFPreview';
 import { PDFService } from '@/services/pdfService';
 import { PDFFile, WatermarkOptions } from '@/types';
-import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import { ErrorDisplay } from '@/components/ErrorDisplay';
 
 export const WatermarkPDF: React.FC = () => {
@@ -51,9 +51,10 @@ export const WatermarkPDF: React.FC = () => {
 
   const pickImage = async () => {
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 1,
+      // Use document picker to select image - no permissions required
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['image/*'],
+        copyToCacheDirectory: true,
       });
 
       if (!result.canceled && result.assets[0]) {

@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import * as MediaLibrary from 'expo-media-library';
-import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Platform, Alert } from 'react-native';
+import { Alert } from 'react-native';
 import { Button } from './Button';
 import { View, StyleSheet } from 'react-native';
 import { useTheme } from '@/theme/ThemeContext';
@@ -25,42 +23,17 @@ export const SaveToGalleryButton: React.FC<SaveToGalleryButtonProps> = ({
     try {
       setSaving(true);
 
-      if (isImage) {
-        // For images, use MediaLibrary
-        const { status } = await MediaLibrary.requestPermissionsAsync();
-        if (status !== 'granted') {
-          Alert.alert('Permission Denied', 'Please grant permission to save images to your gallery.');
-          return;
-        }
-
-        const asset = await MediaLibrary.createAssetAsync(fileUri);
-        await MediaLibrary.createAlbumAsync('PDF Company', asset, false);
-        Alert.alert('Success', 'Image saved to gallery!');
+      // Use Sharing API for all file types - opens system share sheet
+      // User can choose where to save (gallery, files, etc.) without requiring permissions
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (isAvailable) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: isImage ? 'image/jpeg' : 'application/pdf',
+          dialogTitle: isImage ? 'Save Image' : 'Save PDF',
+          UTI: isImage ? 'public.jpeg' : 'com.adobe.pdf',
+        });
       } else {
-        // For PDFs, use Sharing API which opens file manager/system dialog
-        const isAvailable = await Sharing.isAvailableAsync();
-        if (isAvailable) {
-          // This will open the system share dialog where user can save to gallery/files
-          await Sharing.shareAsync(fileUri, {
-            mimeType: 'application/pdf',
-            dialogTitle: 'Save PDF',
-            UTI: 'com.adobe.pdf',
-          });
-        } else {
-          // Fallback to MediaLibrary if sharing is not available
-          const { status } = await MediaLibrary.requestPermissionsAsync();
-          if (status !== 'granted') {
-            Alert.alert('Permission Denied', 'Please grant permission to save files.');
-            return;
-          }
-
-          const asset = await MediaLibrary.createAssetAsync(fileUri);
-          if (Platform.OS === 'android') {
-            Alert.alert('Success', 'PDF saved to Downloads folder!');
-          } else {
-            Alert.alert('Success', 'PDF saved to Files app!');
-          }
-        }
+        Alert.alert('Error', 'Sharing is not available on this device.');
       }
     } catch (error: any) {
       console.error('Error saving file:', error);

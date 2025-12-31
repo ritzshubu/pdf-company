@@ -54,8 +54,8 @@
 ## Troubleshooting
 
 **Issue: Can't select PDF files**
-- Ensure you've granted storage permissions
-- On Android, check app permissions in Settings
+- Use the file picker button to select files - no permissions required
+- Files are accessed through the system file picker (Storage Access Framework)
 
 **Issue: Processing fails**
 - Check that the PDF file is not corrupted

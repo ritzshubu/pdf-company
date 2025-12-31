@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ScrollView } from 'react-native';
-import * as ExpoImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import { X, Image as ImageIcon } from 'lucide-react-native';
 import { useTheme } from '@/theme/ThemeContext';
 
@@ -19,12 +19,11 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
 
   const pickImages = async () => {
     try {
-      const mediaTypes: ExpoImagePicker.MediaType[] = ['images'];
-
-      const result = await ExpoImagePicker.launchImageLibraryAsync({
-        mediaTypes,
-        allowsMultipleSelection: true,
-        quality: 1,
+      // Use document picker to select images - no permissions required
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['image/*'],
+        multiple: true,
+        copyToCacheDirectory: true,
       });
 
       if (!result.canceled && result.assets) {

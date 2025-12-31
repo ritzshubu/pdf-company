@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import * as Sharing from 'expo-sharing';
-import * as MediaLibrary from 'expo-media-library';
 import { Share2, Download } from 'lucide-react-native';
 import { useTheme } from '@/theme/ThemeContext';
 
@@ -47,32 +46,17 @@ export const FileActionButtons: React.FC<FileActionButtonsProps> = ({
     try {
       setSaving(true);
 
-      if (isImage) {
-        // For images, use MediaLibrary
-        // Request read/write access for photos only (no audio)
-        const { status } = await MediaLibrary.requestPermissionsAsync(false, ['photo']);
-        if (status !== 'granted') {
-          Alert.alert('Permission Denied', 'Please grant permission to save images to your gallery.');
-          return;
-        }
-
-        const asset = await MediaLibrary.createAssetAsync(fileUri);
-        await MediaLibrary.createAlbumAsync('PDF Company', asset, false);
-        Alert.alert('Success', 'Image saved to gallery!');
+      // Use Sharing API for all file types - opens system share sheet
+      // User can choose where to save (gallery, files, etc.) without requiring permissions
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (isAvailable) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: isImage ? 'image/jpeg' : 'application/pdf',
+          dialogTitle: isImage ? 'Save Image' : 'Save PDF',
+          UTI: isImage ? 'public.jpeg' : 'com.adobe.pdf',
+        });
       } else {
-        // For PDFs, use Sharing API which opens system file picker
-        // This is better for documents and doesn't require special permissions
-        const isAvailable = await Sharing.isAvailableAsync();
-        if (isAvailable) {
-          // Sharing API opens the system dialog where user can save to any location
-          await Sharing.shareAsync(fileUri, {
-            mimeType: 'application/pdf',
-            dialogTitle: 'Save PDF',
-            UTI: 'com.adobe.pdf',
-          });
-        } else {
-          Alert.alert('Error', 'Sharing is not available on this device. Please use the Share button instead.');
-        }
+        Alert.alert('Error', 'Sharing is not available on this device. Please use the Share button instead.');
       }
     } catch (error: any) {
       console.error('Error saving file:', error);

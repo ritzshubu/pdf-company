@@ -34,10 +34,25 @@ export const WatermarkPDF: React.FC = () => {
     setFile(selectedFile);
   };
 
+  const applyCrossMark = () => {
+    clearError();
+    setWatermarkType('text');
+    setOptions((prev) => ({
+      ...prev,
+      text: 'CANCELLED',
+      imageUri: undefined,
+      position: 'center',
+      rotation: 45,
+      opacity: 0.25,
+      fontSize: 48,
+      color: '#FF0000',
+    }));
+  };
+
   const pickImage = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         quality: 1,
       });
 
@@ -146,6 +161,12 @@ export const WatermarkPDF: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
               </View>
+              <Button
+                title="Use Cross Mark (cancelled cheque style)"
+                onPress={applyCrossMark}
+                variant="outline"
+                style={{ marginTop: 12 }}
+              />
             </Card>
 
             {watermarkType === 'text' ? (

@@ -12,7 +12,7 @@
 ## 📱 Recommended App Information
 
 ### App Name
-**"PDF Tools - All-in-One PDF Editor"**
+**"PDF Tools - All-in-One PDF Tools"**
 - Clear, descriptive, SEO-friendly
 - 30 characters max ✅
 
@@ -33,7 +33,8 @@
 - [ ] Create privacy policy (use `PRIVACY_POLICY.md` template)
 - [ ] Host privacy policy online (get URL)
 - [ ] Fix or remove Protect/Unlock PDF features
-- [ ] Update app.json name if needed
+- [ ] Update app.json name/version/versionCode if needed
+- [ ] Run `npx expo-doctor --check-deps` and align peer deps
 - [ ] Test app thoroughly on Android device
 
 ### Before Submitting
@@ -48,7 +49,8 @@
 - [ ] Upload all graphics
 - [ ] Complete content rating questionnaire
 - [ ] Add privacy policy URL
-- [ ] Complete data safety section
+- [ ] Complete data safety section (No data collected/shared; on-device processing)
+- [ ] Photos/Media permission declaration: “Users pick images to convert to PDF and save/export converted images/PDFs locally.”
 - [ ] Upload AAB file
 - [ ] Submit for review
 
@@ -56,7 +58,7 @@
 
 ## 📋 Store Listing Checklist
 
-- [ ] App name: "PDF Tools - All-in-One PDF Editor"
+- [ ] App name: "PDF Tools - All-in-One PDF Tools"
 - [ ] Short description (80 chars)
 - [ ] Full description (4000 chars max)
 - [ ] App icon (512x512)

@@ -3,8 +3,8 @@
 ## 📱 App Information
 
 ### Recommended App Name
-**"PDF Tools - All-in-One PDF Editor"**
-- Alternative: "PDF Company - PDF Tools"
+**"PDF Tools - All-in-One PDF Tools"**
+- Alternative: "PDF Company - All-in-One PDF Tools"
 - Max 30 characters
 - Clear, descriptive, includes keywords
 
@@ -66,6 +66,30 @@ Download now and take control of your PDF documents!
 
 ### Promotional Text (80 characters max)
 **"Professional PDF tools. 100% offline. Your privacy protected."**
+
+## 🚀 First-Time Deployment (End-to-End Checklist)
+
+1) Prep the project  
+   - Run `npx expo-doctor --check-deps` and install fixes (e.g., `expo-constants`, align async-storage/webview/drawer).  
+   - Bump `versionCode`/`version` in `app.json` for every Play upload.
+
+2) Build & test  
+   - `eas build -p android --profile production` (AAB).  
+   - Download AAB → Internal testing track → install on real devices → verify conversions, permissions, share/save, ZIP download.
+
+3) Store listing & policies  
+   - App name: **PDF Tools - All-in-One PDF Tools**.  
+   - Upload icon (512x512), feature graphic (1024x500), screenshots.  
+   - Privacy policy URL (hosted; same as in-app link).
+
+4) Declarations  
+   - Data Safety: No data collected/shared; on-device processing.  
+   - Ads: No. Financial features: None. Target audience: 13+. Not a news/AI app.  
+   - Photos/Media permission declaration: core use = “Allow users to pick images to convert to PDF and save/export converted images/PDFs locally.”
+
+5) Release flow  
+   - Create release in Internal testing → verify → promote to Production with staged rollout.  
+   - Add release notes. Resolve any console warnings (permissions/policies).
 
 ---
 
@@ -161,7 +185,7 @@ Verify these settings:
 ```json
 {
   "expo": {
-    "name": "PDF Tools - All-in-One PDF Editor",
+    "name": "PDF Tools - All-in-One PDF Tools",
     "slug": "pdf-tools",
     "version": "1.0.0",
     "android": {
@@ -197,7 +221,7 @@ eas build --platform android --profile production
 1. Go to Google Play Console
 2. Click "Create app"
 3. Fill in:
-   - **App name**: "PDF Tools - All-in-One PDF Editor"
+   - **App name**: "PDF Tools - All-in-One PDF Tools"
    - **Default language**: English (United States)
    - **App or game**: App
    - **Free or paid**: Free
@@ -206,7 +230,7 @@ eas build --platform android --profile production
 #### Step 10: Complete Store Listing
 
 **Main Store Listing:**
-- **App name**: PDF Tools - All-in-One PDF Editor
+- **App name**: PDF Tools - All-in-One PDF Tools
 - **Short description**: Merge, split, compress, rotate PDFs. Convert images to PDF. 100% offline.
 - **Full description**: (Use the full description from above)
 - **App icon**: Upload 512x512 icon
@@ -303,7 +327,7 @@ eas build --platform android --profile production
 ```json
 {
   "expo": {
-    "name": "PDF Tools - All-in-One PDF Editor",
+    "name": "PDF Tools - All-in-One PDF Tools",
     "slug": "pdf-tools",
     "version": "1.0.0",
     "android": {

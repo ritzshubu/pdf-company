@@ -19,16 +19,8 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
 
   const pickImages = async () => {
     try {
-      // Use MediaTypeOptions if available (deprecated but still works in some versions)
-      // Otherwise use MediaType array or string
-      let mediaTypes: any;
-      if (ExpoImagePicker.MediaTypeOptions && ExpoImagePicker.MediaTypeOptions.Images) {
-        mediaTypes = ExpoImagePicker.MediaTypeOptions.Images;
-      } else {
-        // Use string 'images' as fallback
-        mediaTypes = 'images';
-      }
-      
+      const mediaTypes: ExpoImagePicker.MediaType[] = ['images'];
+
       const result = await ExpoImagePicker.launchImageLibraryAsync({
         mediaTypes,
         allowsMultipleSelection: true,

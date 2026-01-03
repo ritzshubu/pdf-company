@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useNavigation } from 'expo-router';
 import { DrawerActions, useFocusEffect } from '@react-navigation/native';
@@ -48,6 +48,28 @@ export default function HomeScreen() {
     useCallback(() => {
       loadRecentFiles();
     }, [loadRecentFiles])
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        const drawer = navigation.getParent?.();
+        const isDrawerOpen = !!drawer?.getState?.()?.history?.some(
+          (entry: { type?: string }) => entry.type === 'drawer'
+        );
+
+        if (isDrawerOpen) {
+          drawer.dispatch(DrawerActions.closeDrawer());
+          return true;
+        }
+
+        BackHandler.exitApp();
+        return true;
+      };
+
+      const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => subscription.remove();
+    }, [navigation])
   );
 
   useEffect(() => {

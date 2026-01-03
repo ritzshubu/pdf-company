@@ -2,7 +2,7 @@
   "expo": {
     "name": "PDF Company",
     "slug": "pdf-company",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "scheme": "pdfcompany",
     "icon": "./assets/icon.png",
@@ -10,7 +10,7 @@
 
     "splash": {
       "image": "./assets/splash.png",
-      "resizeMode": "contain",
+      "resizeMode": "cover",
       "backgroundColor": "#17171c"
     },
 
@@ -19,12 +19,12 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.pdfcompany.app",
-      "buildNumber": "7"
+      "buildNumber": "8"
     },
 
     "android": {
       "package": "com.pdfcompany.app",
-      "versionCode": 7,
+      "versionCode": 8,
       "permissions": [],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

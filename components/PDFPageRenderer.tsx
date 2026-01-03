@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
-import { WebView } from 'react-native-webview';
-import * as FileSystem from 'expo-file-system';
+import { WebView, WebViewMessageEvent } from 'react-native-webview';
+import { File, Paths } from 'expo-file-system';
 
 interface PDFPageRendererProps {
   pdfUri: string;
@@ -69,19 +69,23 @@ export const PDFPageRenderer: React.FC<PDFPageRendererProps> = ({
     </html>
   `;
 
-  const handleMessage = async (event: any) => {
+  const handleMessage = async (event: WebViewMessageEvent) => {
     try {
-      const data = JSON.parse(event.nativeEvent.data);
+      const data = JSON.parse(event.nativeEvent.data ?? '{}');
       if (data.type === 'image') {
         // Convert data URL to file
-        const base64Data = data.data.split(',')[1];
+        const [, base64Data] = (data.data as string)?.split(',') ?? [];
+        if (!base64Data) {
+          console.warn('Invalid image data received from WebView');
+          return;
+        }
+
         const fileName = `page_${pageNumber}_${Date.now()}.jpg`;
-        const fileUri = `${FileSystem.cacheDirectory}${fileName}`;
-        
-        await FileSystem.writeAsStringAsync(fileUri, base64Data, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
-        
+        const file = new File(Paths.cache, fileName);
+
+        file.write(base64Data, { encoding: 'base64' });
+        const fileUri = file.uri;
+
         setImageUri(fileUri);
         if (onImageGenerated) {
           onImageGenerated(fileUri);
